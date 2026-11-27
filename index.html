@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Stick Sniper X Agent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hidden">
+    <button id="btnMenu" class="round small" aria-label="Pause">☰</button>
+    <div id="top">
+      <div id="objective"></div>
+      <div id="timer">0:00</div>
+      <div id="detect"><span>DETECTION</span><div class="bar"><i id="detectFill"></i></div></div>
+    </div>
+    <div id="left">
+      <div id="wind">WIND</div>
+      <div id="ammo"></div>
+    </div>
+    <div id="right">
+      <button id="btnZoomIn" class="round small">＋</button>
+      <button id="btnZoomOut" class="round small">－</button>
+      <button id="btnBreath" class="round">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 8c3-3 6 3 8 0s5-3 8 0M4 15c3-3 6 3 8 0s5-3 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="bar v"><i id="breathFill"></i></div>
+      </button>
+      <button id="btnReload" class="round small">⟳</button>
+      <button id="btnFire" class="round big" aria-label="Fire">◎</button>
+    </div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="screen" class="hidden"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

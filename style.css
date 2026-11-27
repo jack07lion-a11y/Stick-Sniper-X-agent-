@@ -1,0 +1,52 @@
+:root { --fg: #f2f2f2; --dim: #9aa0a6; --acc: #ff3b30; --panel: rgba(18,20,24,.92); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--fg); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; display: block; }
+.hidden { display: none !important; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#hud > * { pointer-events: auto; }
+#top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 1px 3px #000; min-width: 220px; }
+#objective { font-size: 14px; font-weight: 600; letter-spacing: .04em; }
+#timer { font: 700 22px monospace; }
+#detect { font-size: 10px; letter-spacing: .12em; color: var(--dim); margin-top: 2px; }
+.bar { height: 6px; background: rgba(255,255,255,.18); border-radius: 3px; overflow: hidden; margin-top: 2px; }
+.bar i { display: block; height: 100%; width: 0; background: #46d369; }
+#left { position: absolute; left: 14px; bottom: 16px; font: 600 14px monospace; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#ammo { font-size: 18px; margin-top: 4px; letter-spacing: .08em; }
+#right { position: absolute; right: 14px; bottom: 14px; top: 14px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 12px; pointer-events: none; }
+#right > * { pointer-events: auto; }
+#btnMenu { position: absolute; top: 12px; left: 12px; }
+
+.round { width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: rgba(10,10,12,.55); color: #fff; font-size: 24px; display: grid; place-items: center; position: relative; cursor: pointer; }
+.round.small { width: 46px; height: 46px; font-size: 22px; }
+.round.big { width: 84px; height: 84px; font-size: 40px; border-color: #fff; margin-top: 8px; background: rgba(120,10,10,.55); }
+.round.big.busy { opacity: .45; }
+.round:active { background: rgba(255,255,255,.25); }
+.bar.v { position: absolute; right: -10px; top: 6px; bottom: 6px; width: 5px; height: auto; display: flex; align-items: flex-end; margin: 0; }
+.bar.v i { width: 100%; height: auto; }
+#breathFill { height: 100%; width: 100% !important; transform-origin: bottom; }
+
+#toast { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 20px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; }
+#toast.show { opacity: 1; }
+
+#screen { position: fixed; inset: 0; background: radial-gradient(ellipse at center, #1b2330 0%, #07090d 80%); overflow-y: auto; padding: 24px 16px; touch-action: pan-y; }
+#screen * { touch-action: manipulation; }
+.wrap { max-width: 720px; margin: 0 auto; }
+h1 { font-size: clamp(30px, 8vw, 54px); margin: 8vh 0 4px; letter-spacing: .06em; text-align: center; }
+h1 b { color: var(--acc); }
+h2 { margin: 0 0 12px; }
+.sub { text-align: center; color: var(--dim); margin-bottom: 36px; }
+.col { display: flex; flex-direction: column; gap: 12px; align-items: stretch; max-width: 360px; margin: 0 auto; }
+.btn { background: #1f2a3a; color: #fff; border: 1px solid #3a4a63; padding: 14px 18px; font-size: 17px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+.btn:hover { background: #2a3a52; }
+.btn.pri { background: var(--acc); border-color: var(--acc); }
+.btn[disabled] { opacity: .4; cursor: not-allowed; }
+.card { background: var(--panel); border: 1px solid #2a3342; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.card .t { font-weight: 700; }
+.card .d { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.stars { color: #ffc83d; letter-spacing: 2px; }
+.money { color: #7dff9a; font-weight: 700; }
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.big { font-size: 22px; }
+.center { text-align: center; }
