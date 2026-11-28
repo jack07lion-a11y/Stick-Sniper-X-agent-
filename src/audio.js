@@ -1,48 +1,154 @@
-// Tiny synthesized sound effects (no asset files needed).
-let ac = null;
+// Synthesized sound: rifle shot with echo, bullet whiz, impacts, screams, ambience.
+let ac = null, master = null, rev = null, nb = null;
+let amb = null, ambTimer = null;
+
+function impulse(dur, decay) {
+  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+  }
+  return b;
+}
 
 export function initAudio() {
   try {
-    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = 0.9;
+      const comp = ac.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ac.destination);
+      rev = ac.createConvolver(); rev.buffer = impulse(2.6, 2.4);
+      const rg = ac.createGain(); rg.gain.value = 0.55;
+      rev.connect(rg); rg.connect(master);
+      nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = nb.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
     if (ac.state === 'suspended') ac.resume();
   } catch (e) { ac = null; }
 }
 
-function noise(dur, fc, gain, delay = 0) {
-  if (!ac) return;
-  const n = Math.floor(ac.sampleRate * dur);
-  const buf = ac.createBuffer(1, n, ac.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
-  const src = ac.createBufferSource(); src.buffer = buf;
-  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fc;
-  const g = ac.createGain(); g.gain.value = gain;
-  src.connect(f); f.connect(g); g.connect(ac.destination);
-  src.start(ac.currentTime + delay);
+function route(n, wet) {
+  n.connect(master);
+  if (wet > 0) { const g = ac.createGain(); g.gain.value = wet; n.connect(g); g.connect(rev); }
 }
 
-function tone(f0, f1, dur, gain, type = 'sine', delay = 0) {
+// filtered noise burst
+function nz({ d = 0.2, type = 'lowpass', f = 800, f2 = 0, q = 0.7, g = 0.5, at = 0, wet = 0.2, att = 0.002 }) {
+  if (!ac) return;
+  const s = ac.createBufferSource(); s.buffer = nb; s.loop = true;
+  const flt = ac.createBiquadFilter(); flt.type = type; flt.Q.value = q;
+  const t = ac.currentTime + at;
+  flt.frequency.setValueAtTime(f, t);
+  if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t + d);
+  const gn = ac.createGain();
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.linearRampToValueAtTime(g, t + att);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(flt); flt.connect(gn); route(gn, wet);
+  s.start(t, Math.random()); s.stop(t + d + 0.05);
+}
+
+// oscillator tone with pitch glide
+function tn({ f = 100, f2 = 40, d = 0.3, g = 0.5, type = 'sine', at = 0, wet = 0.1 }) {
   if (!ac) return;
   const o = ac.createOscillator(); o.type = type;
-  const t = ac.currentTime + delay;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
-  const g = ac.createGain();
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(ac.destination);
-  o.start(t); o.stop(t + dur + 0.02);
+  const t = ac.currentTime + at;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1, f2), t + d);
+  const gn = ac.createGain();
+  gn.gain.setValueAtTime(g, t);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(gn); route(gn, wet);
+  o.start(t); o.stop(t + d + 0.03);
+}
+
+function voice(base, len, gain, bright) {
+  if (!ac) return;
+  const t = ac.currentTime;
+  const o = ac.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * 0.8, t);
+  o.frequency.linearRampToValueAtTime(base * 1.45, t + 0.12);
+  o.frequency.linearRampToValueAtTime(base * 1.05, t + len);
+  const lfo = ac.createOscillator(); lfo.frequency.value = 6 + Math.random() * 2;
+  const lg = ac.createGain(); lg.gain.value = base * 0.04; lfo.connect(lg); lg.connect(o.frequency);
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.linearRampToValueAtTime(gain, t + 0.05);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  for (const [fr, q, gg] of [[bright ? 900 : 600, 4, 1], [bright ? 1900 : 1200, 5, 0.6]]) {
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = gg;
+    o.connect(f); f.connect(g); g.connect(env);
+  }
+  route(env, 0.35);
+  o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
 }
 
 export const sfx = {
   shot(suppressed) {
-    if (suppressed) { noise(0.18, 2200, 0.25); tone(160, 50, 0.15, 0.4); }
-    else { noise(0.6, 1000, 0.9); tone(130, 35, 0.35, 0.8); }
+    if (!ac) return;
+    if (suppressed) {
+      nz({ d: 0.22, f: 900, f2: 250, g: 0.45, wet: 0.25 });
+      tn({ f: 120, f2: 45, d: 0.22, g: 0.5 });
+      nz({ d: 0.05, type: 'highpass', f: 2500, g: 0.12, wet: 0.1 });
+      return;
+    }
+    nz({ d: 0.07, type: 'highpass', f: 1400, g: 1.0, wet: 0.5 });          // supersonic crack
+    nz({ d: 0.55, f: 1400, f2: 120, g: 1.0, wet: 0.7 });                   // muzzle blast
+    tn({ f: 120, f2: 32, d: 0.55, g: 1.0, wet: 0.4 });                     // body of the boom
+    nz({ d: 0.9, f: 500, f2: 120, g: 0.35, at: 0.32, wet: 1 });            // echo off the buildings
+    nz({ d: 1.3, f: 350, f2: 90, g: 0.2, at: 0.75, wet: 1 });              // echo off the mountains
   },
-  bolt() { tone(900, 500, 0.05, 0.12, 'square', 0.35); tone(500, 800, 0.05, 0.12, 'square', 0.55); },
-  reload() { tone(700, 400, 0.06, 0.12, 'square'); tone(400, 700, 0.06, 0.12, 'square', 0.9); tone(900, 600, 0.05, 0.12, 'square', 1.6); },
-  hit() { tone(220, 80, 0.12, 0.35, 'triangle'); },
-  empty() { tone(300, 250, 0.04, 0.15, 'square'); },
-  alarm() { tone(900, 700, 0.25, 0.1, 'sawtooth'); },
-  zoom() { tone(1200, 1500, 0.03, 0.05, 'square'); },
+  bolt() {
+    nz({ d: 0.04, type: 'bandpass', f: 2600, q: 6, g: 0.25, at: 0.45, wet: 0.1 });
+    nz({ d: 0.05, type: 'bandpass', f: 1500, q: 6, g: 0.25, at: 0.62, wet: 0.1 });
+    nz({ d: 0.04, type: 'bandpass', f: 3000, q: 8, g: 0.2, at: 0.78, wet: 0.1 });
+  },
+  reload() {
+    for (const [t, f] of [[0, 1800], [0.5, 2400], [1.1, 1500], [1.7, 2800]]) nz({ d: 0.05, type: 'bandpass', f, q: 7, g: 0.22, at: t, wet: 0.05 });
+  },
+  whiz(dur) { nz({ d: Math.max(0.15, dur), type: 'bandpass', f: 4200, f2: 700, q: 3, g: 0.12, wet: 0.2, att: 0.03 }); },
+  impact(kind) {
+    if (!ac) return;
+    if (kind === 'flesh') { nz({ d: 0.14, f: 600, g: 0.8, wet: 0.1 }); tn({ f: 150, f2: 55, d: 0.14, g: 0.7 }); }
+    else if (kind === 'head') {
+      nz({ d: 0.06, type: 'highpass', f: 900, g: 0.7, wet: 0.2 });
+      nz({ d: 0.22, f: 800, f2: 200, g: 0.9, wet: 0.2 }); tn({ f: 180, f2: 50, d: 0.2, g: 0.8 });
+    } else if (kind === 'armor') { tn({ f: 500, f2: 200, d: 0.12, g: 0.5, type: 'triangle' }); nz({ d: 0.1, f: 1800, g: 0.5 }); }
+    else if (kind === 'cover') { tn({ f: 2300, f2: 1500, d: 0.3, g: 0.22, type: 'sine', wet: 0.4 }); nz({ d: 0.06, type: 'highpass', f: 3000, g: 0.4 }); }
+    else { nz({ d: 0.12, f: 1300, g: 0.4, wet: 0.1 }); } // dirt / ground
+  },
+  scream(female, len = 0.9) { voice(female ? 640 : 340, len, 0.32, true); },
+  groan(female) { voice(female ? 260 : 150, 0.7, 0.18, false); },
+  thud() { nz({ d: 0.16, f: 260, g: 0.7, wet: 0.1 }); tn({ f: 80, f2: 38, d: 0.2, g: 0.6 }); },
+  empty() { nz({ d: 0.04, type: 'bandpass', f: 1200, q: 5, g: 0.2 }); },
+  alarm() { tn({ f: 900, f2: 700, d: 0.25, g: 0.1, type: 'sawtooth' }); },
+  zoom() { nz({ d: 0.03, type: 'bandpass', f: 3000, q: 6, g: 0.06 }); },
+  hit() {},
+  ambient(on, wind = 0) {
+    if (!ac) return;
+    if (!on) {
+      if (amb) { try { amb.src.stop(); } catch (e) { /* ignore */ } amb = null; }
+      clearTimeout(ambTimer); ambTimer = null; return;
+    }
+    if (amb) return;
+    const src = ac.createBufferSource(); src.buffer = nb; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 0.4;
+    const g = ac.createGain(); g.gain.value = 0.03 + Math.abs(wind) * 0.012;
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.15;
+    const lg = ac.createGain(); lg.gain.value = 0.02; lfo.connect(lg); lg.connect(g.gain);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(); lfo.start(); amb = { src };
+    const tick = () => {
+      if (!amb) return;
+      const r = Math.random();
+      if (r < 0.6) for (let i = 0; i < 3 + Math.floor(Math.random() * 3); i++) tn({ f: 3200 + Math.random() * 1400, f2: 4200 + Math.random() * 1000, d: 0.07, g: 0.04, at: i * 0.11, wet: 0.3 });
+      else if (r < 0.8) { nz({ d: 0.13, type: 'bandpass', f: 700, q: 2, g: 0.07, wet: 0.7 }); tn({ f: 380, f2: 220, d: 0.13, g: 0.05, type: 'sawtooth', wet: 0.7 }); }
+      else { tn({ f: 420, f2: 410, d: 0.35, g: 0.025, type: 'square', wet: 0.8 }); }
+      ambTimer = setTimeout(tick, 2500 + Math.random() * 6000);
+    };
+    ambTimer = setTimeout(tick, 1500);
+  },
 };
