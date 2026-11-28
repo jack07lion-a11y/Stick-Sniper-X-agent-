@@ -132,5 +132,6 @@ function onEnd(r) {
   q('menu').onclick = mainMenu;
 }
 
+addEventListener('pointerdown', () => initAudio(), { once: true });
 window.__game = game;
 mainMenu();

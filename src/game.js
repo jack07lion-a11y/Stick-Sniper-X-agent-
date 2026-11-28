@@ -19,6 +19,7 @@ export class Game {
     this.el = {
       obj: $('objective'), time: $('timer'), det: $('detectFill'), ammo: $('ammo'),
       wind: $('wind'), breath: $('breathFill'), fire: $('btnFire'), toast: $('toast'),
+      reloadBtn: $('btnReload'), ring: $('reloadRing'), reserve: $('reserve'),
     };
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -135,7 +136,7 @@ export class Game {
   /* ---------------------------------------------------------------- actions */
   reload() {
     if (this.state !== 'play' || this.reloading > 0 || this.reserve <= 0 || this.mag >= this.st.mag) return;
-    this.reloading = this.st.reload; sfx.reload();
+    this.reloading = this.reloadTotal = this.st.reload; sfx.reload(this.st.reload);
   }
 
   fire() {
@@ -357,5 +358,11 @@ export class Game {
     const mags = '▮'.repeat(this.mag) + '▯'.repeat(Math.max(0, this.st.mag - this.mag));
     e.ammo.textContent = `${mags}  +${this.reserve}${this.reloading > 0 ? '  ' + TXT.reloading : ''}`;
     e.fire.classList.toggle('busy', this.cooldown > 0 || this.reloading > 0);
+    // reload button: ring shows progress, badge shows spare rounds, pulses when the magazine is empty
+    const rb = this.el.reloadBtn, circ = 163.4;
+    this.el.ring.style.strokeDashoffset = this.reloading > 0 ? circ * (this.reloading / this.reloadTotal) : circ;
+    this.el.reserve.textContent = this.reserve;
+    rb.classList.toggle('need', this.mag === 0 && this.reserve > 0 && this.reloading <= 0);
+    rb.classList.toggle('off', this.reserve <= 0 || (this.mag >= this.st.mag && this.reloading <= 0));
   }
 }

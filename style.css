@@ -50,3 +50,13 @@ h2 { margin: 0 0 12px; }
 .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .big { font-size: 22px; }
 .center { text-align: center; }
+
+/* reload button: progress ring, spare-round badge */
+#btnReload .ring { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transform: rotate(-90deg); pointer-events: none; }
+#btnReload .trk { fill: none; stroke: rgba(255,255,255,.0); stroke-width: 3; }
+#btnReload .prg { fill: none; stroke: #ffb020; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 163.4; stroke-dashoffset: 163.4; }
+#btnReload .badge { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #1b1f27; border: 1.5px solid rgba(255,255,255,.7); font: 700 12px/17px monospace; text-align: center; }
+#btnReload.off { opacity: .45; }
+#btnReload.need { border-color: #ffb020; color: #ffb020; animation: need 0.9s ease-in-out infinite; }
+@keyframes need { 50% { box-shadow: 0 0 0 6px rgba(255,176,32,.25); } }
+@media (prefers-reduced-motion: reduce) { #btnReload.need { animation: none; } }

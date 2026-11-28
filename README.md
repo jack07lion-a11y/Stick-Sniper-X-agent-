@@ -36,6 +36,10 @@ python3 -m http.server 8000
 - Cars, vans, stalls, crates and walls block bullets.
 - 5 missions (day / dusk / night), 1-3 star ratings, money and upgrades. Progress is saved in `localStorage`.
 
+## Sounds
+
+The shot and reload are real recordings (denoised and loudness-matched: shot -16 LUFS, reload -23 LUFS; originals processed with ffmpeg). The classic rifle plays the recording as is; the .50 cal plays it pitched down with a synthesized rumble; the semi-auto plays it pitched up and shortened; a suppressor add-on low-passes it. The built-in suppressed rifle stays synthesized. The reload sound is time-scaled to the reload duration.
+
 ## Layout
 
 ```
@@ -45,6 +49,7 @@ src/people.js    skeletons, walking, anatomy hit zones, wounds, death animations
 src/scenery.js   Tajik scenery: mountains, Dushanbe landmarks, bazaar, cars, stalls
 src/world.js     world, hit detection, alarm logic
 src/game.js      scope, input, bullets, rules, rendering, HUD
-src/audio.js     synthesized sound
+src/audio.js     sound: recorded shot/reload samples + synthesized variants
+src/samples.js   the recorded sounds as base64 (sources in assets/)
 src/main.js      menus and save data
 ```

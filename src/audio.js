@@ -1,5 +1,8 @@
 // Synthesized sound: rifle shot with echo, bullet whiz, impacts, screams, ambience.
+import { SAMPLES } from './samples.js';
+
 let ac = null, master = null, rev = null, nb = null;
+const buffers = {};
 let amb = null, ambTimer = null;
 
 function impulse(dur, decay) {
@@ -9,6 +12,32 @@ function impulse(dur, decay) {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
   }
   return b;
+}
+
+// Decode the recorded sounds (base64 mp3) once the audio context exists.
+async function loadSamples() {
+  for (const [k, b64] of Object.entries(SAMPLES)) {
+    try {
+      const bin = atob(b64), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      buffers[k] = await ac.decodeAudioData(u.buffer);
+    } catch (e) { /* fall back to the synthesized sound */ }
+  }
+}
+
+// Play a recorded sample. lp = low-pass cutoff (suppressed sound), fade = cut the tail after N seconds.
+function play(name, { gain = 1, rate = 1, lp = 0, wet = 0.1, fade = 0 } = {}) {
+  const b = buffers[name];
+  if (!ac || !b) return false;
+  const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
+  let node = s;
+  if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node.connect(f); node = f; }
+  const g = ac.createGain(), t = ac.currentTime;
+  g.gain.setValueAtTime(gain * (lp ? 0.55 : 1), t);
+  if (fade) { g.gain.setValueAtTime(gain * (lp ? 0.55 : 1), t + fade * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + fade); }
+  node.connect(g); route(g, wet);
+  s.start(t);
+  return true;
 }
 
 export function initAudio() {
@@ -24,6 +53,7 @@ export function initAudio() {
       nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = nb.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      loadSamples();
     }
     if (ac.state === 'suspended') ac.resume();
   } catch (e) { ac = null; }
@@ -92,6 +122,16 @@ export const sfx = {
   shot(variant = 'bolt', muffled = false) {
     if (!ac) return;
     const m = muffled ? 0.35 : 1;
+    if (buffers.shot && variant !== 'sub') {
+      const lp = muffled ? 900 : 0;
+      if (variant === 'heavy') {               // same recording pitched down, plus a synthesized sub rumble
+        play('shot', { gain: 1.05, rate: 0.8, lp: muffled ? 700 : 0, wet: 0.25 });
+        tn({ f: 80, f2: 24, d: 0.9, g: 0.7 * (muffled ? 0.6 : 1), wet: 0.5 });
+        nz({ d: 1.6, f: 160, f2: 50, g: 0.35 * m, wet: 1 });
+      } else if (variant === 'svd') play('shot', { gain: 0.95, rate: 1.18, lp, wet: 0.1, fade: 1.3 });
+      else play('shot', { gain: 1, rate: 1, lp, wet: 0.12 });
+      return;
+    }
     if (variant === 'sub') {
       nz({ d: 0.25, f: 700, f2: 200, g: 0.5, wet: 0.2 });
       tn({ f: 100, f2: 50, d: 0.26, g: 0.6, wet: 0.15 });
@@ -127,7 +167,9 @@ export const sfx = {
     nz({ d: 0.05, type: 'bandpass', f: 3000 * lo, q: 8, g: 0.2 * sf, at: 0.78, wet: 0.1 });
     if (variant === 'heavy') tn({ f: 160, f2: 90, d: 0.08, g: 0.3, at: 0.62, type: 'square', wet: 0.1 });
   },
-  reload() {
+  reload(seconds = 2.4) {
+    const b = buffers.reload;
+    if (b) { play('reload', { gain: 1, rate: Math.max(0.85, Math.min(1.5, b.duration / Math.max(0.6, seconds - 0.1))), wet: 0.05 }); return; }
     for (const [t, f] of [[0, 1800], [0.5, 2400], [1.1, 1500], [1.7, 2800]]) nz({ d: 0.05, type: 'bandpass', f, q: 7, g: 0.22, at: t, wet: 0.05 });
   },
   whiz(dur) { nz({ d: Math.max(0.15, dur), type: 'bandpass', f: 4200, f2: 700, q: 3, g: 0.12, wet: 0.2, att: 0.03 }); },
