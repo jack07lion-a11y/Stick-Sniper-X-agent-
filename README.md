@@ -25,7 +25,7 @@ python3 -m http.server 8000
 ## Mechanics
 
 - Scope with rangefinder, zoom, sway, breath hold and bolt-action recoil.
-- The bullet takes time to arrive (flight time grows with range); wind drifts it sideways, distance drops it. Echoes, bullet whiz and impact sounds are synthesized.
+- The bullet takes time to arrive (flight time grows with range); wind drifts it sideways, distance drops it. Sound is synthesized as two parts (muzzle blast + supersonic crack) with echoes; 4 selectable rifles: .308 bolt-action, .50 cal, semi-auto, integrally suppressed (each with its own sound, recoil and rate of fire).
 - **Hit anatomy** (every person has a real skeleton, so hits depend on the pose at the moment of impact):
   - head / heart: instant death; neck / chest: collapses and dies within seconds
   - belly: doubles over, writhes and screams, bleeds out slowly (finish with a second shot)

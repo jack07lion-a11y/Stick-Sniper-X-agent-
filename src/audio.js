@@ -87,24 +87,45 @@ function voice(base, len, gain, bright) {
 }
 
 export const sfx = {
-  shot(suppressed) {
+  // A shot is two sounds: the muzzle blast ("boom") and the bullet's supersonic crack ("crack").
+  // variants: bolt (.308), heavy (.50 cal), svd (semi-auto), sub (built-in suppressor)
+  shot(variant = 'bolt', muffled = false) {
     if (!ac) return;
-    if (suppressed) {
-      nz({ d: 0.22, f: 900, f2: 250, g: 0.45, wet: 0.25 });
-      tn({ f: 120, f2: 45, d: 0.22, g: 0.5 });
-      nz({ d: 0.05, type: 'highpass', f: 2500, g: 0.12, wet: 0.1 });
-      return;
+    const m = muffled ? 0.35 : 1;
+    if (variant === 'sub') {
+      nz({ d: 0.25, f: 700, f2: 200, g: 0.5, wet: 0.2 });
+      tn({ f: 100, f2: 50, d: 0.26, g: 0.6, wet: 0.15 });
+      nz({ d: 0.03, type: 'bandpass', f: 1800, q: 4, g: 0.3, at: 0.02, wet: 0.05 });   // action clack
+      nz({ d: 0.5, f: 400, f2: 120, g: 0.12, at: 0.28, wet: 0.8 });
+    } else if (variant === 'heavy') {
+      nz({ d: 0.09, type: 'highpass', f: 1000, g: 1.0 * m, wet: 0.6 });
+      nz({ d: 0.9, f: 1100 * (muffled ? 0.5 : 1), f2: 70, g: 1.25 * (muffled ? 0.6 : 1), wet: 0.8 });
+      tn({ f: 90, f2: 22, d: 0.9, g: 1.2 * (muffled ? 0.6 : 1), wet: 0.5 });
+      nz({ d: 1.6, f: 160, f2: 50, g: 0.5 * m, at: 0.02, wet: 1 });                      // ground-shaking rumble
+      nz({ d: 1.2, f: 450, f2: 90, g: 0.45 * m, at: 0.4, wet: 1 });
+      nz({ d: 1.6, f: 320, f2: 70, g: 0.3 * m, at: 0.9, wet: 1 });
+      nz({ d: 2.0, f: 220, f2: 60, g: 0.18 * m, at: 1.5, wet: 1 });
+    } else if (variant === 'svd') {
+      nz({ d: 0.05, type: 'highpass', f: 2200, g: 1.0 * m, wet: 0.4 });
+      nz({ d: 0.3, f: 2200 * (muffled ? 0.5 : 1), f2: 400, g: 0.8 * (muffled ? 0.6 : 1), wet: 0.5 });
+      tn({ f: 200, f2: 70, d: 0.25, g: 0.65, wet: 0.2 });
+      nz({ d: 0.6, f: 600, f2: 150, g: 0.22 * m, at: 0.22, wet: 1 });
+      nz({ d: 0.04, type: 'bandpass', f: 2800, q: 6, g: 0.18, at: 0.12, wet: 0.1 });   // ejected case
+    } else { // bolt (.308)
+      nz({ d: 0.07, type: 'highpass', f: 1400, g: 1.0 * m, wet: 0.5 });
+      nz({ d: 0.55, f: 1400 * (muffled ? 0.5 : 1), f2: 120, g: 1.0 * (muffled ? 0.6 : 1), wet: 0.7 });
+      tn({ f: 120, f2: 32, d: 0.55, g: 1.0 * (muffled ? 0.6 : 1), wet: 0.4 });
+      nz({ d: 0.9, f: 500, f2: 120, g: 0.35 * m, at: 0.32, wet: 1 });               // echo off the buildings
+      nz({ d: 1.3, f: 350, f2: 90, g: 0.2 * m, at: 0.75, wet: 1 });                 // echo off the mountains
     }
-    nz({ d: 0.07, type: 'highpass', f: 1400, g: 1.0, wet: 0.5 });          // supersonic crack
-    nz({ d: 0.55, f: 1400, f2: 120, g: 1.0, wet: 0.7 });                   // muzzle blast
-    tn({ f: 120, f2: 32, d: 0.55, g: 1.0, wet: 0.4 });                     // body of the boom
-    nz({ d: 0.9, f: 500, f2: 120, g: 0.35, at: 0.32, wet: 1 });            // echo off the buildings
-    nz({ d: 1.3, f: 350, f2: 90, g: 0.2, at: 0.75, wet: 1 });              // echo off the mountains
   },
-  bolt() {
-    nz({ d: 0.04, type: 'bandpass', f: 2600, q: 6, g: 0.25, at: 0.45, wet: 0.1 });
-    nz({ d: 0.05, type: 'bandpass', f: 1500, q: 6, g: 0.25, at: 0.62, wet: 0.1 });
-    nz({ d: 0.04, type: 'bandpass', f: 3000, q: 8, g: 0.2, at: 0.78, wet: 0.1 });
+  bolt(variant = 'bolt') {
+    if (variant === 'svd') { nz({ d: 0.04, type: 'bandpass', f: 2200, q: 6, g: 0.18, at: 0.15, wet: 0.05 }); return; }
+    const lo = variant === 'heavy' ? 0.7 : 1, sf = variant === 'sub' ? 0.5 : 1;
+    nz({ d: 0.05, type: 'bandpass', f: 2600 * lo, q: 6, g: 0.25 * sf, at: 0.45, wet: 0.1 });
+    nz({ d: 0.06, type: 'bandpass', f: 1500 * lo, q: 6, g: 0.28 * sf, at: 0.62, wet: 0.1 });
+    nz({ d: 0.05, type: 'bandpass', f: 3000 * lo, q: 8, g: 0.2 * sf, at: 0.78, wet: 0.1 });
+    if (variant === 'heavy') tn({ f: 160, f2: 90, d: 0.08, g: 0.3, at: 0.62, type: 'square', wet: 0.1 });
   },
   reload() {
     for (const [t, f] of [[0, 1800], [0.5, 2400], [1.1, 1500], [1.7, 2800]]) nz({ d: 0.05, type: 'bandpass', f, q: 7, g: 0.22, at: t, wet: 0.05 });

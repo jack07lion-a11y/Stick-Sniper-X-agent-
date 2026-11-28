@@ -38,9 +38,9 @@ export class Game {
   get scale() { return (2 * this.R / 1400) * this.zoom; }
 
   /* ---------------------------------------------------------------- setup */
-  start(mission, upgrades) {
+  start(mission, upgrades, rifle = 'bolt') {
     this.m = mission;
-    this.st = calcStats(upgrades);
+    this.st = calcStats(upgrades, rifle);
     this.world = new World(mission, this.st);
     this.ax = WORLD_W / 2 - 300; this.ay = 640;
     this.zoom = 2.5; this.zoomT = 2.5;
@@ -144,8 +144,8 @@ export class Game {
     if (this.mag <= 0) { sfx.empty(); this.reload(); return; }
     const cam = this.cam(); // aim point at the moment of the shot (before recoil)
     this.mag--; this.shots++;
-    this.cooldown = 1.1; this.recoil = 120; this.flash = 0.12;
-    sfx.shot(this.st.suppressed); sfx.bolt();
+    this.cooldown = this.st.cool; this.recoil = this.st.recoil; this.flash = 0.12;
+    sfx.shot(this.st.rifle, this.st.muffled); sfx.bolt(this.st.rifle);
 
     const range = this.world.probe(cam.x, cam.y);
     const drift = this.world.windNow * range * 0.012;

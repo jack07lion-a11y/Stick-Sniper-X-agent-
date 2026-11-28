@@ -25,6 +25,7 @@ export const TXT = {
   time: 'Вақт', ammo: 'Тир', wind: 'Бод', noCiv: 'Ба аҳолии осоишта осеб нарасонед',
   paused: 'ВАҚФА', resume: 'ИДОМА', restart: 'АЗ НАВ', quit: 'БАРОМАДАН',
   done: 'СУПОРИШ ИҶРО ШУД', failed: 'СУПОРИШ НОКОМ ШУД', next: 'СУПОРИШИ НАВБАТӢ', replay: 'БОР ДИГАР', retry: 'БОЗ КӮШИШ КУНЕД', menu: 'МЕНЮ',
+  rifle: 'МИЛТИҚ', listen: 'ШУНИДАН', pick: 'ИНТИХОБ', picked: 'ИНТИХОБ ШУД',
   shots: 'Тирҳо', heads: 'Зарбаи сар', secs: 'сония', par: 'мақсад',
   targets: 'Ҳадафҳо', detect: 'ОШКОРШАВӢ', windHud: 'БОД', reloading: 'ПУР КАРДАН', radio: 'Марказ',
   find: 'Ҳадафи нишондодашударо ёбед',
@@ -49,15 +50,26 @@ export const TXT = {
   ],
 };
 
-export function calcStats(up) {
+export const RIFLES = [
+  { id: 'bolt',  name: 'Классикӣ .308',  desc: 'Тири тез ва аниқ. Овоз: «тақ» ва «бум» бо акси садо.', cool: 1.1, recoil: 120, sup: false },
+  { id: 'heavy', name: 'Калибри .50',    desc: 'Овози хеле баланд ва акси садои дароз. Баргардонӣ қавӣ, байни тирҳо дертар.', cool: 1.6, recoil: 190, sup: false },
+  { id: 'svd',   name: 'Нимавтомат',     desc: 'Зуд тир мезанад. Овози тез ва кӯтоҳ.', cool: 0.65, recoil: 80, sup: false },
+  { id: 'sub',   name: 'Садохомӯш',      desc: 'Садохомӯшкуни дарунсохт. Овоз кам, дар ҳамон вақт тирҳо суст.', cool: 1.25, recoil: 90, sup: true },
+];
+
+export function calcStats(up, rifleId = 'bolt') {
+  const rifle = RIFLES.find(r => r.id === rifleId) || RIFLES[0];
+  const sup = Math.min(2, up.suppressor + (rifle.sup ? 2 : 0));
   return {
     maxZoom: 6 + up.zoom,
     breath: 3.2 + 0.8 * up.steady,
     mag: 3 + up.mag,
     reload: 2.4 - 0.3 * up.reload,
-    witnessR: [1100, 700, 400][up.suppressor],
-    noiseR: [520, 260, 0][up.suppressor],
-    suppressed: up.suppressor > 0,
+    witnessR: [1100, 700, 400][sup],
+    noiseR: [520, 260, 0][sup],
+    suppressed: sup > 0,
+    muffled: up.suppressor > 0 && !rifle.sup,   // an add-on suppressor on a normal rifle
+    rifle: rifle.id, cool: rifle.cool, recoil: rifle.recoil,
   };
 }
 
@@ -178,4 +190,5 @@ export const defaultSave = () => ({
   money: 0,
   stars: {},
   up: { zoom: 0, steady: 0, mag: 0, reload: 0, suppressor: 0 },
+  rifle: 'bolt',
 });

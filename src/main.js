@@ -1,5 +1,6 @@
 // Menus, save data and screen flow.
-import { MISSIONS, UPGRADES, TXT, defaultSave } from './config.js';
+import { MISSIONS, UPGRADES, RIFLES, TXT, defaultSave } from './config.js';
+import { sfx, initAudio } from './audio.js';
 import { Game } from './game.js';
 
 const KEY = 'stick-sniper-x-agent-save-v1';
@@ -32,10 +33,11 @@ function mainMenu() {
     <div class="col">
       <button class="btn pri" id="play">${TXT.play}</button>
       <button class="btn" id="ups">${TXT.upgrades}</button>
+      <button class="btn" id="rif">${TXT.rifle}</button>
       <button class="btn" id="how">${TXT.how}</button>
       <div class="center money">$${save.money}</div>
     </div></div>`);
-  q('play').onclick = missionList; q('ups').onclick = upgradeScreen; q('how').onclick = howTo;
+  q('play').onclick = missionList; q('ups').onclick = upgradeScreen; q('rif').onclick = rifleScreen; q('how').onclick = howTo;
 }
 
 function howTo() {
@@ -68,7 +70,7 @@ function briefing(m) {
   q('back').onclick = missionList;
 }
 
-function startMission(m) { hide(); game.start(m, save.up); }
+function startMission(m) { hide(); game.start(m, save.up, save.rifle); }
 
 function pauseScreen() {
   show(`<div class="wrap"><h1 style="margin-top:12vh">${TXT.paused}</h1>
@@ -76,6 +78,17 @@ function pauseScreen() {
   q('res').onclick = () => { game.pause(false); hide(); };
   q('re').onclick = () => startMission(game.m);
   q('quit').onclick = missionList;
+}
+
+function rifleScreen() {
+  show(`<div class="wrap"><h2>${TXT.rifle}</h2>
+    ${RIFLES.map(r => `<div class="card"><div><div class="t">${r.name}</div><div class="d">${r.desc}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><button class="btn" data-l="${r.id}">▶ ${TXT.listen}</button>
+      <button class="btn ${save.rifle === r.id ? '' : 'pri'}" data-r="${r.id}" ${save.rifle === r.id ? 'disabled' : ''}>${save.rifle === r.id ? TXT.picked : TXT.pick}</button></div></div>`).join('')}
+    <div class="col"><button class="btn" id="back">${TXT.back}</button></div></div>`);
+  screen.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { initAudio(); sfx.shot(b.dataset.l, false); sfx.bolt(b.dataset.l); }; });
+  screen.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { save.rifle = b.dataset.r; persist(); rifleScreen(); }; });
+  q('back').onclick = mainMenu;
 }
 
 function upgradeScreen() {
